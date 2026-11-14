@@ -6,7 +6,16 @@ project = "cpxm"
 # registry/live reads stay FRESH outside cache.
 [checks.verify]
 kind = "commands"
-commands = [["bash", ".ci/verify.sh"]]
+fleet = true
+commands = [
+  ["ccid", "first-party"],
+  ["cargo", "fmt", "--all", "--check"],
+  ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
+  ["cargo", "test", "--locked"],
+  ["python3", ".ci/test-clock-regression.py"],
+  ["cargo", "check", "--locked", "--target", "wasm32-unknown-unknown"],
+  ["ccid", "coverage", "run"],
+]
 cache_tools = [["rustc", "-vV"], ["cargo", "--version"], ["python3", "--version"], ["rustup", "run", "nightly", "rustc", "-vV"], ["rustup", "run", "nightly", "cargo", "llvm-cov", "--version"]]
 cache_outputs = ["coverage.json", "coverage.lcov", "coverage.txt"]
 
@@ -18,4 +27,15 @@ scheduler = "forgejo"
 runs_on = "linux"
 checks = ["verify"]
 workflow = "ci"
-command = ["bash", ".ci/run-cached.sh"]
+command = ["ccid:run-declared-checks"]
+
+[coverage]
+artifacts = true
+
+[runtime]
+tools = ["python3", "cargo-llvm-cov"]
+install_root = true
+
+[toolchain]
+nightly = true
+targets = ["stable:wasm32-unknown-unknown"]
